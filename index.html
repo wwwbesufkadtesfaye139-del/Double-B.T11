@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avionics Terminal v8.0 | Permanent Storage</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00f2ff; --bg: #05070a; --surface: #11141d; --border: rgba(255,255,255,0.1);
+            --danger: #ff4d4d; --success: #10b981; --text-dim: #94a3b8;
+        }
+
+        * { box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body, html { margin: 0; padding: 0; background: var(--bg); color: #e2e8f0; min-height: 100vh; overflow-x: hidden; }
+
+        /* --- LOGIN PAGE --- */
+        #login-gate {
+            position: fixed; inset: 0; background: var(--bg);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 9999; padding: 20px;
+        }
+        .login-card {
+            background: var(--surface); padding: 40px 30px; border-radius: 20px;
+            border: 1px solid var(--border); width: 100%; max-width: 400px;
+            text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+        }
+
+        /* --- NAVIGATION --- */
+        nav {
+            background: var(--surface); padding: 0 5%; height: 70px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1000;
+        }
+        .nav-links { display: flex; gap: 20px; }
+        .nav-links a { color: var(--text-dim); text-decoration: none; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .nav-links a.active { color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 5px; }
+
+        /* --- CONTAINERS --- */
+        .container { padding: 20px; width: 100%; max-width: 1200px; margin: 0 auto; display: none; }
+        .panel { background: var(--surface); padding: 25px; border-radius: 15px; border: 1px solid var(--border); margin-bottom: 20px; }
+
+        /* GOAL TRACKER */
+        .progress-track { background: #1e293b; height: 12px; border-radius: 6px; overflow: hidden; margin-top: 10px; }
+        .progress-bar { background: linear-gradient(90deg, var(--primary), #7000ff); height: 100%; width: 0%; transition: width 0.8s; }
+
+        /* KPI GRID */
+        .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .kpi-card { background: var(--surface); padding: 20px; border-radius: 12px; border-left: 4px solid var(--primary); }
+        .kpi-val { font-family: 'JetBrains Mono', monospace; font-size: 24px; color: var(--primary); }
+
+        /* MAIN GRID */
+        .main-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 25px; }
+
+        /* INPUTS & BUTTONS */
+        label { display: block; font-size: 11px; color: var(--text-dim); margin-bottom: 5px; text-transform: uppercase; }
+        input { width: 100%; padding: 14px; margin-bottom: 15px; background: #000; border: 1px solid #334155; border-radius: 10px; color: white; }
+        button { width: 100%; padding: 16px; background: var(--primary); color: #000; border: none; border-radius: 10px; font-weight: 800; cursor: pointer; }
+        .btn-del { background: none; border: 1px solid var(--danger); color: var(--danger); width: auto; padding: 4px 8px; font-size: 11px; margin: 0; }
+
+        /* TABLE */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 500px; }
+        th { text-align: left; font-size: 11px; color: var(--text-dim); padding: 12px; border-bottom: 1px solid #1e293b; }
+        td { padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.03); font-size: 14px; }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <!-- SECURE LOGIN GATE -->
+    <div id="login-gate">
+        <div class="login-card">
+            <h1>AVIONICS <span style="color:var(--primary)">OS</span></h1>
+            <p style="color:var(--text-dim); margin-bottom: 30px;">Technician ID: 38736</p>
+            <input type="text" id="auth_id" placeholder="Enter ID">
+            <input type="password" id="auth_pass" placeholder="Enter Password">
+            <button onclick="handleLogin()">ACCESS TERMINAL</button>
+            <p id="auth_error" style="color:var(--danger); font-size: 12px; margin-top: 15px;"></p>
+        </div>
+    </div>
+
+    <!-- NAVIGATION -->
+    <nav id="navbar" class="hidden">
+        <div style="font-weight: 900; font-size: 1.2rem;">AV<span style="color:var(--primary)">PRO</span></div>
+        <div class="nav-links">
+            <a id="nav-dash" class="active" onclick="showPage('dash')">DASHBOARD</a>
+            <a id="nav-set" onclick="showPage('settings')">SETTINGS</a>
+            <button onclick="location.reload()" style="background:none; border:1px solid var(--danger); color:var(--danger); padding:5px 10px; font-size:10px;">EXIT</button>
+        </div>
+    </nav>
+
+    <!-- PAGE 1: DASHBOARD -->
+    <div id="page-dash" class="container">
+        <div class="panel">
+            <div style="display:flex; justify-content:space-between; font-size: 13px;">
+                <span>Monthly Goal Progress: <b id="g_text">0 / 120 hrs</b></span>
+                <span id="g_pct">0%</span>
+            </div>
+            <div class="progress-track"><div class="progress-bar" id="g_bar"></div></div>
+        </div>
+
+        <div class="kpi-row">
+            <div class="kpi-card"><div>Efficiency</div><div class="kpi-val" id="k_eff">0%</div></div>
+            <div class="kpi-card"><div>Actual Hours</div><div class="kpi-val" id="k_hrs">0.0</div></div>
+            <div class="kpi-card"><div>Units Logged</div><div class="kpi-val" id="k_cnt">0</div></div>
+        </div>
+
+        <div class="main-grid">
+            <div class="panel">
+                <h3>Work Submission</h3>
+                <label>MFG Part Number</label>
+                <input list="parts" id="i_pn" placeholder="Search Part Number..." oninput="autoFetch()">
+                <datalist id="parts"></datalist>
+                
+                <input type="text" id="i_desc" placeholder="Designation" readonly style="opacity:0.5">
+                <input type="text" id="i_sn" placeholder="Serial Number (S/N)">
+                <input type="text" id="i_tsfn" placeholder="TSFN">
+                
+                <div style="display:flex; gap:10px">
+                    <div style="flex:1"><label>Target (75%)</label><input type="text" id="i_target" readonly></div>
+                    <div style="flex:1"><label>Actual Hours</label><input type="number" id="i_actual" step="0.1"></div>
+                </div>
+                <button onclick="uploadWork()">COMMIT TO LEDGER</button>
+            </div>
+
+            <div class="panel">
+                <h3>Shift History</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Part/SN</th><th>TSFN</th><th>Actual</th><th>Action</th></tr></thead>
+                        <tbody id="ledger"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAGE 2: SETTINGS -->
+    <div id="page-settings" class="container">
+        <div class="panel" style="max-width: 450px; margin: 0 auto;">
+            <h3>Security Settings</h3>
+            <label>Current ID</label>
+            <input type="text" value="38736" disabled style="opacity:0.5">
+            <label>New Password</label>
+            <input type="password" id="new_pass" placeholder="Min 4 characters">
+            <label>Confirm New Password</label>
+            <input type="password" id="conf_pass" placeholder="Repeat password">
+            <button onclick="updateSecurity()" style="background:var(--success)">UPDATE PASSWORD</button>
+            <p id="s_msg" style="margin-top:10px; font-size:12px;"></p>
+        </div>
+    </div>
+
+    <script>
+        // PDF DATA
+        const partDB = [
+            {pn: "387-0068", desc: "WASTE TANK DETECTOR", std: 4.0},
+            {pn: "0123FJ", desc: "FLUID LEVEL DETECTOR", std: 2.0},
+            {pn: "024116", desc: "VANEAXIAL FAN", std: 6.0},
+            {pn: "1152268-1", desc: "17AH BATTERY", std: 4.0},
+            {pn: "1400-01-00", desc: "COFFEE MAKER", std: 7.5}
+        ];
+
+        // --- THE FIX: GLOBAL STORAGE INITIALIZATION ---
+        let history = [];
+        let curPass = "";
+
+        // Function to load data from browser memory
+        function loadData() {
+            const savedHistory = localStorage.getItem('av_log_v8');
+            history = savedHistory ? JSON.parse(savedHistory) : [];
+            
+            const savedPass = localStorage.getItem('av_pass_v8');
+            curPass = savedPass ? savedPass : "1234";
+        }
+
+        // Initialize data immediately when script loads
+        loadData();
+
+        function handleLogin() {
+            const id = document.getElementById('auth_id').value.trim();
+            const pass = document.getElementById('auth_pass').value.trim();
+            
+            if(id === "38736" && pass === curPass) {
+                document.getElementById('login-gate').style.display = 'none';
+                document.getElementById('navbar').classList.remove('hidden');
+                showPage('dash');
+                initTerminal();
+            } else {
+                document.getElementById('auth_error').innerText = "DENIED: WRONG ID OR PASSWORD";
+            }
+        }
+
+        function initTerminal() {
+            const dl = document.getElementById('parts');
+            dl.innerHTML = ""; // Clear old options
+            partDB.forEach(p => { 
+                let o = document.createElement('option'); 
+                o.value = p.pn; 
+                dl.appendChild(o); 
+            });
+            refresh();
+        }
+
+        function showPage(p) {
+            document.querySelectorAll('.container').forEach(c => c.style.display = 'none');
+            document.getElementById(`page-${p}`).style.display = 'block';
+            document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+            document.getElementById(p === 'dash' ? 'nav-dash' : 'nav-set').classList.add('active');
+        }
+
+        function autoFetch() {
+            const match = partDB.find(p => p.pn === document.getElementById('i_pn').value);
+            if(match) {
+                document.getElementById('i_desc').value = match.desc;
+                document.getElementById('i_target').value = (match.std * 0.75).toFixed(2);
+            }
+        }
+
+        function uploadWork() {
+            const pn = document.getElementById('i_pn').value;
+            const sn = document.getElementById('i_sn').value;
+            const actualInput = document.getElementById('i_actual').value;
+            const targetInput = document.getElementById('i_target').value;
+
+            if(!pn || !sn || actualInput === "") {
+                alert("ERROR: Missing PN, SN, or Actual Hours.");
+                return;
+            }
+
+            const record = {
+                id: Date.now(),
+                pn, sn,
+                actual: parseFloat(actualInput),
+                target: parseFloat(targetInput) || 0,
+                tsfn: document.getElementById('i_tsfn').value || "N/A"
+            };
+
+            history.push(record);
+            localStorage.setItem('av_log_v8', JSON.stringify(history));
+            
+            // Clear inputs
+            ['i_pn','i_sn','i_tsfn','i_desc','i_target','i_actual'].forEach(id => document.getElementById(id).value = "");
+            refresh();
+        }
+
+        function deleteEntry(id) {
+            if(confirm("Permanently delete this entry?")) {
+                history = history.filter(h => h.id !== id);
+                localStorage.setItem('av_log_v8', JSON.stringify(history));
+                refresh();
+            }
+        }
+
+        function refresh() {
+            const body = document.getElementById('ledger');
+            body.innerHTML = "";
+            let tAct = 0, tTar = 0;
+
+            history.forEach(h => {
+                tAct += h.actual; tTar += h.target;
+                body.innerHTML += `<tr>
+                    <td><b>${h.pn}</b><br><small>S/N: ${h.sn}</small></td>
+                    <td>${h.tsfn}</td>
+                    <td>${h.actual}h</td>
+                    <td><button class="btn-del" onclick="deleteEntry(${h.id})">DEL</button></td>
+                </tr>`;
+            });
+
+            document.getElementById('k_hrs').innerText = tAct.toFixed(1);
+            document.getElementById('k_cnt').innerText = history.length;
+            document.getElementById('k_eff').innerText = tAct > 0 ? ((tTar/tAct)*100).toFixed(1) + "%" : "0%";
+
+            // 120hr Goal Progress Bar
+            const goal = 120;
+            const pct = Math.min((tAct / goal) * 100, 100);
+            document.getElementById('g_bar').style.width = pct + "%";
+            document.getElementById('g_text').innerText = `${tAct.toFixed(1)} / ${goal} hrs`;
+            document.getElementById('g_pct').innerText = Math.floor(pct) + "%";
+        }
+
+        function updateSecurity() {
+            const p1 = document.getElementById('new_pass').value;
+            const p2 = document.getElementById('conf_pass').value;
+            if(p1 === p2 && p1.length >= 4) {
+                curPass = p1;
+                localStorage.setItem('av_pass_v8', p1);
+                document.getElementById('s_msg').style.color = "var(--success)";
+                document.getElementById('s_msg').innerText = "PASSWORD UPDATED!";
+            } else {
+                document.getElementById('s_msg').style.color = "var(--danger)";
+                document.getElementById('s_msg').innerText = "ERROR: CHECK PASSWORDS";
+            }
+        }
+    </script>
+</body>
+</html>
